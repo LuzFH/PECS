@@ -1,0 +1,19 @@
+{
+    "short_name": "PECS Comunica",
+    "name": "PECS Comunica - Comunicación con Pictogramas",
+    "description": "App de comunicación aumentativa basada en PECS para niños con TEA",
+    "icons": [
+        {
+            "src": "icon.svg",
+            "type": "image/svg+xml",
+            "sizes": "any",
+            "purpose": "any maskable"
+        }
+    ],
+    "start_url": ".",
+    "display": "standalone",
+    "orientation": "any",
+    "theme_color": "#4ADE80",
+    "background_color": "#F7F7F5",
+    "lang": "es"
+}

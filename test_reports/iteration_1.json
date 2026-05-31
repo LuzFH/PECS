@@ -1,0 +1,45 @@
+{
+  "summary": "End-to-end testing of PECS Comunica PWA. Backend pytest suite (21 tests) all passing — health, seed (97 pictograms / 14 categories / verbos-vs-acciones IDs / no Mongo _id leak), admin setup/verify (incl. 422 for non-4-digit, 409 on re-setup, 401 on wrong PIN), and pictogram CRUD with X-Admin-Pin (missing header → 422, wrong PIN → 401, valid → 201 with p-custom- id, persistence verified via GET, DELETE → 204, missing id → 404). Frontend Playwright covers all blueprint testids, sentence-building in Frase/Palabras with QUIERO/ESTOY, slot removal, undo, clear, HABLAR (no crash), localStorage persistence across reload, full admin lifecycle (setup → add pictogram → close → reopen requires PIN → wrong PIN stays, correct PIN unlocks → delete custom). Mobile (375x812) and tablet (1024x768) have zero horizontal overflow.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_pecs_api.py",
+    "/app/test_reports/pytest/pecs_api.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "SentenceStrip.jsx renders the sentence-preview element only when sentence is non-empty. This is fine for UI, but worth keeping in mind for any future test scaffolding that expects a stable preview node.",
+    "AdminDialog auto-detects setup-vs-pin step from configured status, and clears authedPin on dialog close — this is the correct security posture and the test confirmed it.",
+    "Server.py: PIN model uses Pydantic constr(pattern=^\\d{4}$) so non-4-digit pins correctly return 422; X-Admin-Pin is enforced via FastAPI Header(...) which gives 422 when missing — both match the contract."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_pecs_api.py"
+  ],
+  "success_rate": {"backend": "100% (21/21)", "frontend": "100% of scripted flows"},
+  "test_credentials": "Admin PIN: 1234 (created during testing; admin reset back to not-configured after run via mongosh).",
+  "seed_data_creation": "No persistent seed data left behind. Removed all p-custom-* leftovers and reset admin.pin_hash to null in test_database.admin so the next run can exercise the setup flow afresh.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend test file at /app/backend/tests/test_pecs_api.py is the regression suite — run with pytest --junitxml. Admin is currently NOT configured (pin_hash null). All p-custom-* pictograms removed. The frontend hides starter chips in Palabras mode (by design) — to verify ESTOY persistence after reload, switch back to Frase first and inspect the bg-emerald-500 class on starter-estoy. sentence-preview testid only exists when sentence is non-empty.",
+  "verified_observations": {
+    "preview_quiero_one_item": "Quiero una manzana.",
+    "preview_estoy_one_item": "Estoy una manzana.",
+    "preview_palabras_one_item": "Una manzana.",
+    "preview_three_items_no_grammar_enforcement": "Quiero una manzana comer una manzana. (depends on click order; no agreement applied — as per blueprint)",
+    "starter_chips_hidden_in_palabras": true,
+    "palabras_hint_shown_in_palabras": true,
+    "speak_button_disabled_when_empty": true,
+    "undo_clear_disabled_when_empty": true,
+    "category_tabs_count": 14,
+    "mobile_horizontal_overflow_px": 0,
+    "tablet_horizontal_overflow_px": 0,
+    "no_legacy_acciones_verbs": "acciones = {p-quiero, p-bano, p-ayuda} only; verbos contains p-v-comer..p-v-escuchar",
+    "admin_setup_then_close_requires_pin_on_reopen": true,
+    "wrong_pin_blocks_panel": true,
+    "custom_pictogram_visible_on_board_and_in_manage_list_then_deletable": true
+  }
+}
