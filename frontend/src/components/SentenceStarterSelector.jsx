@@ -2,14 +2,21 @@ import { SENTENCE_STARTERS } from "@/data/starters";
 import { cn } from "@/lib/utils";
 
 /**
- * Modificador de habla (opcional).
- * - Ningún starter activo → la app lee la palabra del pictograma sola.
- * - QUIERO activo  → antepone "Quiero" a cualquier pictograma.
- * - ESTOY activo   → antepone "Estoy" solo si el pictograma es de emociones.
- *
- * Tocar el starter ya activo lo desactiva (vuelve a "solo palabras").
+ * Selector de starter contextual al tab activo.
+ * - En categoría "emociones" → muestra solo ESTOY (QUIERO oculto).
+ * - En cualquier otra categoría → muestra solo QUIERO (ESTOY oculto).
+ * Tocar el starter activo lo desactiva.
  */
-export const SentenceStarterSelector = ({ prefixId, onPrefixChange }) => {
+export const SentenceStarterSelector = ({
+  prefixId,
+  activeCategory,
+  onPrefixChange,
+}) => {
+  const isEmociones = activeCategory === "emociones";
+  const visibleStarters = SENTENCE_STARTERS.filter((s) =>
+    isEmociones ? s.id === "estoy" : s.id === "quiero",
+  );
+
   const toggle = (id) => {
     if (prefixId === id) onPrefixChange(null);
     else onPrefixChange(id);
@@ -24,7 +31,7 @@ export const SentenceStarterSelector = ({ prefixId, onPrefixChange }) => {
         Modo de habla (opcional)
       </p>
       <div className="flex flex-wrap gap-3">
-        {SENTENCE_STARTERS.map((s) => {
+        {visibleStarters.map((s) => {
           const active = s.id === prefixId;
           return (
             <button
@@ -37,7 +44,7 @@ export const SentenceStarterSelector = ({ prefixId, onPrefixChange }) => {
                 "min-w-[120px] sm:min-w-[140px] rounded-3xl border-4 px-4 py-3 flex flex-col items-center justify-center gap-1 transition-all duration-150 active:scale-95 shadow-sm",
                 active
                   ? "bg-emerald-100 border-emerald-500 text-emerald-900 shadow-md"
-                  : "bg-white border-slate-200 text-slate-700 hover:border-emerald-300"
+                  : "bg-white border-slate-200 text-slate-700 hover:border-emerald-300",
               )}
             >
               <span

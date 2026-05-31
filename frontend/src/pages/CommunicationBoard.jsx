@@ -3,17 +3,32 @@ import { Sparkles, Lock } from "lucide-react";
 import { toast } from "sonner";
 
 import PictogramCard from "@/components/PictogramCard";
+import SentenceStrip from "@/components/SentenceStrip";
 import CategoryTabs from "@/components/CategoryTabs";
 import SentenceStarterSelector from "@/components/SentenceStarterSelector";
 import QuickResponse from "@/components/QuickResponse";
 import AdminDialog from "@/components/AdminDialog";
 
 import { CATEGORIES } from "@/data/pictograms";
+import { getStarterById } from "@/data/starters";
 import { loadPrefix, savePrefix } from "@/lib/storage";
 import { speak } from "@/lib/speech";
 import { fetchPictograms, fetchAdminStatus } from "@/lib/api";
 
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// Construye texto a verbalizar a partir del prefix activo y los pictogramas en la frase.
+const buildPhrase = (prefixId, sentence) => {
+  const parts = sentence.map((p) => p.sentence || p.label.toLowerCase());
+  if (prefixId === "quiero" || prefixId === "estoy") {
+    const prefix = prefixId === "quiero" ? "Quiero" : "Estoy";
+    if (parts.length === 0) return `${prefix}.`;
+    return `${prefix} ${parts.join(" ")}.`;
+  }
+  if (parts.length === 0) return "";
+  const joined = parts.join(" ");
+  return capitalize(joined) + ".";
+};
 
 export default function CommunicationBoard() {
   const [pictograms, setPictograms] = useState([]);
@@ -23,15 +38,13 @@ export default function CommunicationBoard() {
   const [authedPin, setAuthedPin] = useState(null);
   const [adminOpen, setAdminOpen] = useState(false);
 
-  const [prefixId, setPrefixId] = useState(() => loadPrefix());
-  const [activeCategory, setActiveCategory] = useState("comida");
-  const [lastSpoken, setLastSpoken] = useState("");
-
-  useEffect(() => {
-    if (!lastSpoken) return;
-    const t = setTimeout(() => setLastSpoken(""), 2500);
-    return () => clearTimeout(t);
-  }, [lastSpoken]);
+  const [prefixId, setPrefixIdState] = useState(() => {
+    // Solo persiste QUIERO; ESTOY no es válido en la categoría por defecto (comida).
+    const persisted = loadPrefix();
+    return persisted === "estoy" ? null : persisted;
+  });
+  const [sentence, setSentence] = useState([]);
+  const [activeCategory, setActiveCategoryState] = useState("comida");
 
   useEffect(() => {
     let cancelled = false;
@@ -53,25 +66,58 @@ export default function CommunicationBoard() {
     };
   }, []);
 
-  const handlePrefixChange = (id) => {
-    setPrefixId(id);
+  // Restricción contextual: QUIERO no es válido en emociones; ESTOY solo en emociones.
+  const isPrefixAllowed = (pid, category) => {
+    if (pid === "quiero") return category !== "emociones";
+    if (pid === "estoy") return category === "emociones";
+    return true;
+  };
+
+  const setPrefix = (id) => {
+    setPrefixIdState(id);
     savePrefix(id);
   };
 
-  // 1 toque = 1 significado.
-  const handlePictogramTap = (p) => {
-    const word = p.sentence || p.label.toLowerCase();
-    let text;
-    if (prefixId === "quiero") {
-      text = `Quiero ${word}.`;
-    } else if (prefixId === "estoy" && p.category === "emociones") {
-      text = `Estoy ${word}.`;
-    } else {
-      text = capitalize(word) + ".";
+  const handlePrefixChange = (id) => {
+    // Tocar el starter actualmente activo lo desactiva y limpia la frase.
+    if (id === null) {
+      setPrefix(null);
+      setSentence([]);
+      return;
     }
-    speak(text);
-    setLastSpoken(text);
+    // Activar un nuevo starter: limpia frase previa, fija prefix y verbaliza.
+    setPrefix(id);
+    setSentence([]);
+    speak(id === "quiero" ? "Quiero" : "Estoy");
   };
+
+  const handleCategoryChange = (cat) => {
+    setActiveCategoryState(cat);
+    // Si el prefix actual deja de ser válido en la nueva categoría, limpiar.
+    if (prefixId && !isPrefixAllowed(prefixId, cat)) {
+      setPrefix(null);
+      setSentence([]);
+    }
+  };
+
+  const handlePictogramTap = (p) => {
+    if (prefixId === null) {
+      // Sin starter: 1 toque = 1 palabra. No se acumula en la frase.
+      const word = p.sentence || p.label.toLowerCase();
+      speak(capitalize(word) + ".");
+      return;
+    }
+    // Con starter: añade el pictograma a la frase y verbaliza el conjunto.
+    const next = [...sentence, p];
+    setSentence(next);
+    speak(buildPhrase(prefixId, next));
+  };
+
+  const handleRemoveSlot = (idx) => {
+    setSentence((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const starterDisplay = prefixId ? getStarterById(prefixId) : null;
 
   const visiblePictograms = useMemo(
     () => pictograms.filter((p) => p.category === activeCategory),
@@ -110,24 +156,25 @@ export default function CommunicationBoard() {
 
       <main className="max-w-6xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6 space-y-4 sm:space-y-6">
         <QuickResponse
-          onYes={() => {
-            speak("Sí");
-            setLastSpoken("Sí");
-          }}
-          onNo={() => {
-            speak("No");
-            setLastSpoken("No");
-          }}
+          onYes={() => speak("Sí")}
+          onNo={() => speak("No")}
         />
 
         <SentenceStarterSelector
           prefixId={prefixId}
+          activeCategory={activeCategory}
           onPrefixChange={handlePrefixChange}
+        />
+
+        <SentenceStrip
+          starterDisplay={starterDisplay}
+          sentence={sentence}
+          onRemoveSlot={handleRemoveSlot}
         />
 
         <CategoryTabs
           activeCategory={activeCategory}
-          onChange={setActiveCategory}
+          onChange={handleCategoryChange}
         />
 
         <section
@@ -158,17 +205,6 @@ export default function CommunicationBoard() {
           PECS Comunica · {CATEGORIES.length} categorías · {pictograms.length} pictogramas
         </p>
       </main>
-
-      {/* Discreto "última palabra dicha" para confirmación visual */}
-      {lastSpoken && (
-        <div
-          data-testid="last-spoken"
-          className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-800/90 text-white px-5 py-3 rounded-full text-sm sm:text-base font-extrabold shadow-xl pointer-events-none"
-          aria-live="polite"
-        >
-          {lastSpoken}
-        </div>
-      )}
 
       <AdminDialog
         open={adminOpen}
