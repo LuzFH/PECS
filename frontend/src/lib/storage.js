@@ -1,43 +1,27 @@
-const STARTER_KEY = "pecs.starter.v1";
-const MODE_KEY = "pecs.mode.v1";
+const PREFIX_KEY = "pecs.prefix.v1";
 
-const isBrowser = typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+const isBrowser =
+  typeof window !== "undefined" && typeof window.localStorage !== "undefined";
 
-export function loadStarter(defaultId) {
-  if (!isBrowser) return defaultId;
+export function loadPrefix() {
+  if (!isBrowser) return null;
   try {
-    const v = window.localStorage.getItem(STARTER_KEY);
+    const v = window.localStorage.getItem(PREFIX_KEY);
     if (v === "quiero" || v === "estoy") return v;
-    return defaultId;
+    return null;
   } catch {
-    return defaultId;
+    return null;
   }
 }
 
-export function saveStarter(id) {
+export function savePrefix(id) {
   if (!isBrowser) return;
   try {
-    window.localStorage.setItem(STARTER_KEY, id);
-  } catch {
-    /* noop */
-  }
-}
-
-export function loadMode(defaultMode) {
-  if (!isBrowser) return defaultMode;
-  try {
-    const v = window.localStorage.getItem(MODE_KEY);
-    if (v === "frase" || v === "palabras") return v;
-    return defaultMode;
-  } catch {
-    return defaultMode;
-  }
-}
-
-export function saveMode(mode) {
-  if (!isBrowser) return;
-  try {
-    window.localStorage.setItem(MODE_KEY, mode);
+    if (id === "quiero" || id === "estoy") {
+      window.localStorage.setItem(PREFIX_KEY, id);
+    } else {
+      window.localStorage.removeItem(PREFIX_KEY);
+    }
   } catch {
     /* noop */
   }
