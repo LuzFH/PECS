@@ -99,6 +99,9 @@ export default function CommunicationBoard() {
     [pictograms, activeCategory],
   );
 
+  const starterDisplay =
+    mode === "frase" ? getStarterById(starterId) : null;
+
   return (
     <div className="min-h-screen w-full pb-32">
       {/* Header */}
@@ -145,6 +148,7 @@ export default function CommunicationBoard() {
         <SentenceStrip
           sentence={sentence}
           preview={preview}
+          starterDisplay={starterDisplay}
           onRemoveSlot={handleRemoveSlot}
           onSpeak={handleSpeak}
           onUndo={handleUndo}

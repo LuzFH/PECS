@@ -57,43 +57,34 @@ export const SentenceStarterSelector = ({
         </div>
       </div>
 
-      {isFrase ? (
-        <>
-          <div className="mt-4 flex flex-wrap gap-3">
-            {SENTENCE_STARTERS.map((s) => {
-              const active = s.id === starterId;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  data-testid={`starter-${s.id}`}
-                  onClick={() => onStarterChange(s.id)}
-                  className={cn(
-                    "px-6 py-3 rounded-full border-4 font-extrabold uppercase tracking-wide text-base sm:text-lg transition-all active:scale-95",
-                    active
-                      ? "bg-emerald-500 border-emerald-600 text-white shadow-md"
-                      : "bg-white border-slate-200 text-slate-700 hover:border-emerald-300"
-                  )}
-                >
+      {isFrase && (
+        <div className="mt-4 flex flex-wrap gap-3">
+          {SENTENCE_STARTERS.map((s) => {
+            const active = s.id === starterId;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                data-testid={`starter-${s.id}`}
+                onClick={() => onStarterChange(s.id)}
+                aria-pressed={active}
+                className={cn(
+                  "min-w-[112px] sm:min-w-[128px] rounded-3xl border-4 px-4 py-3 flex flex-col items-center justify-center gap-1 transition-all duration-150 active:scale-95 shadow-sm",
+                  active
+                    ? "bg-emerald-100 border-emerald-500 text-emerald-900 shadow-md"
+                    : "bg-white border-slate-200 text-slate-700 hover:border-emerald-300"
+                )}
+              >
+                <span className="text-4xl sm:text-5xl leading-none" aria-hidden="true">
+                  {s.emoji}
+                </span>
+                <span className="font-extrabold uppercase tracking-wide text-sm sm:text-base">
                   {s.label}
-                </button>
-              );
-            })}
-          </div>
-          <p
-            data-testid="level-hint"
-            className="mt-3 text-xs sm:text-sm text-slate-500 font-semibold"
-          >
-            Nivel 2: starter + pictograma · Nivel 3: starter + verbo + pictograma.
-          </p>
-        </>
-      ) : (
-        <p
-          data-testid="palabras-hint"
-          className="mt-4 text-xs sm:text-sm text-slate-500 font-semibold"
-        >
-          Nivel 1: palabra suelta. Solo se leerán los pictogramas seleccionados.
-        </p>
+                </span>
+              </button>
+            );
+          })}
+        </div>
       )}
     </section>
   );

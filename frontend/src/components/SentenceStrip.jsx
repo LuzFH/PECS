@@ -5,12 +5,15 @@ import { cn } from "@/lib/utils";
 export const SentenceStrip = ({
   sentence,
   preview,
+  starterDisplay,
   onRemoveSlot,
   onSpeak,
   onUndo,
   onClear,
 }) => {
   const isEmpty = sentence.length === 0;
+  const showStarter = !!starterDisplay && !isEmpty;
+
   return (
     <section
       data-testid="sentence-strip"
@@ -29,6 +32,20 @@ export const SentenceStrip = ({
             </p>
           ) : (
             <div className="flex flex-wrap gap-2 sm:gap-3 w-full">
+              {showStarter && (
+                <div
+                  data-testid="sentence-starter-block"
+                  className="h-20 w-20 sm:h-28 sm:w-28 rounded-2xl border-4 shadow-sm flex flex-col items-center justify-center gap-1 bg-emerald-100 border-emerald-500 text-emerald-900 select-none"
+                  aria-label={`Inicio: ${starterDisplay.label}`}
+                >
+                  <span className="text-3xl sm:text-5xl leading-none" aria-hidden="true">
+                    {starterDisplay.emoji}
+                  </span>
+                  <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wide text-center px-1 leading-tight truncate w-full">
+                    {starterDisplay.label}
+                  </span>
+                </div>
+              )}
               {sentence.map((p, idx) => {
                 const palette = paletteFor(p.category);
                 return (

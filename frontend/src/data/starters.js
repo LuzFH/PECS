@@ -1,6 +1,6 @@
 export const SENTENCE_STARTERS = [
-  { id: "quiero", text: "Quiero", label: "QUIERO" },
-  { id: "estoy", text: "Estoy", label: "ESTOY" },
+  { id: "quiero", text: "Quiero", label: "QUIERO", emoji: "🙋" },
+  { id: "estoy", text: "Estoy", label: "ESTOY", emoji: "😊" },
 ];
 
 export const OUTPUT_MODES = [
